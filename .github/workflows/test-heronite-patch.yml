@@ -1,0 +1,43 @@
+name: Test proposed Heronite metadata API
+on:
+  push:
+    branches: [upstream-rich-descriptions]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proposed-api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: proposal
+      - uses: actions/checkout@v4
+        with:
+          repository: RafaelGoulartB/Heronite
+          ref: 55174bfe5eacabb634c50a6c44337b9b9718dece
+          path: heronite
+          persist-credentials: false
+      - name: Apply proposed patch
+        working-directory: heronite
+        run: |
+          git apply --check ../proposal/upstream/heronite-rich-descriptions.patch
+          git apply ../proposal/upstream/heronite-rich-descriptions.patch
+          git diff --check
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Formatting
+        working-directory: heronite
+        run: cargo fmt --all -- --check
+      - name: Install system dependencies
+        working-directory: heronite
+        run: scripts/ci-deps.sh
+      - name: Metadata extension tests
+        working-directory: heronite
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_TEST_DEBUG: "0"
+          CARGO_INCREMENTAL: "0"
+        run: cargo --config "profile.dev.package.'*'.opt-level=0" test -p heronite-metadata-ext --lib
