@@ -1,11 +1,36 @@
 export const BASE="https://www.steamgriddb.com/api/v2/";
-export const slots={cover:["grids","Plakat"],coverSquare:["grids","Kwadrat"],coverWide:["grids","Szeroki plakat"],hero:["heroes","Tło"],logo:["logos","Logo"]};
+export const slots={cover:["grids","Okładka wysoka"],coverSquare:["grids","Okładka kwadratowa"],coverWide:["grids","Okładka szeroka"],hero:["heroes","Tło"],logo:["logos","Logo"]};
 export const orders={"Highest Score (Beta)":"score_desc","Lowest Score (Beta)":"score_asc","Highest Score (Old)":"score_old_desc","Lowest Score (Old)":"score_old_asc","Newest First":"age_desc","Oldest First":"age_asc","Most Likes":"score_desc","Fewest Likes":"score_desc"};
-export const options={dimensions:["Any","342x482","600x900","660x930","720x1080","1080x1620","460x215","920x430","512x512","1024x1024","1600x650","1920x620","3840x1240","1920x1080","2560x1440","3840x2160"],style:["Any","Official","Custom","Alternate","Blurred","Material"],language:["Any","pl","en","de","fr","es","ja"],format:["Any","PNG","JPEG","WEBP","GIF","APNG","WEBM","MP4"],sort:Object.keys(orders),type:["Any","Static","Animated","Prefer Animated"],tags:["Any","Untagged","Humor"]};
+export const options={dimensions:["Any","342x482","600x900","660x930","720x1080","1080x1620","460x215","920x430","512x512","1024x1024","1600x650","1920x620","3840x1240","1280x720","1920x1080","2560x1440","3840x2160"],style:["Any","Official","Custom","Alternate","Blurred","Material"],language:["Any","pl","en","de","fr","es","ja"],format:["Any","PNG","JPEG","WEBP","GIF","APNG","WEBM","MP4"],sort:Object.keys(orders),type:["Any","Static","Animated","Prefer Animated"],tags:["Any","Untagged","Humor"]};
 export const defaults={dimensions:"Any",style:"Any",language:"Any",format:"Any",sort:"Highest Score (Beta)",type:"Any",tags:"Any"};
 export function normalize(s){return String(s??"").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/ł/g,"l").replace(/[^\p{L}\p{N}]+/gu," ").trim();}
 export function withoutEdition(s){return String(s).replace(/\s*(?:[:\-–]\s*)?(?:(?:ultimate|complete|deluxe|gold|legendary|definitive|special)\s+edition|the\s+final\s+cut)\s*$/i,"").trim();}
-export function profile(raw){let f={...defaults};for(let pair of String(raw??"").split(";")){let [k,...rest]=pair.split("="),v=rest.join("=").trim();k=k.trim();if(options[k]?.includes(v))f[k]=v;}return f;}
+// Polish labels are presentation only: internal values stay compatible with old profiles.
+export const filterLabels={dimensions:"Rozdzielczość",style:"Styl",language:"Język",format:"Format",sort:"Sortowanie",type:"Animacja",tags:"Tagi"};
+export const optionLabels={
+ Any:"Dowolne",Static:"Statyczne",Animated:"Animowane","Prefer Animated":"Preferuj animowane",
+ Official:"Oficjalne",Custom:"Własne",Alternate:"Alternatywne",Blurred:"Rozmyte",Material:"Material",
+ "Highest Score (Beta)":"Najwyższa ocena (beta)","Lowest Score (Beta)":"Najniższa ocena (beta)",
+ "Highest Score (Old)":"Najwyższa ocena (stara)","Lowest Score (Old)":"Najniższa ocena (stara)",
+ "Newest First":"Najnowsze","Oldest First":"Najstarsze","Most Likes":"Najwięcej polubień","Fewest Likes":"Najmniej polubień",
+ Untagged:"Bez tagów",Humor:"Humor",pl:"Polski",en:"Angielski",de:"Niemiecki",fr:"Francuski",es:"Hiszpański",ja:"Japoński"
+};
+export const slotDimensions={cover:["342x482","600x900","660x930","720x1080","1080x1620"],coverSquare:["512x512","1024x1024"],coverWide:["460x215","920x430","1280x720","1920x1080"],hero:["1600x650","1920x620","3840x1240","1280x720","1920x1080","2560x1440","3840x2160"],logo:["512x512","1024x1024","1280x720","1920x1080"]};
+const aliases={rozmiar:"dimensions",rozdzielczosc:"dimensions",wymiary:"dimensions",styl:"style",jezyk:"language",format:"format",sortowanie:"sort",animacja:"type",typ:"type",tagi:"tags"};
+function optionValue(k,v){
+ let q=normalize(v);if(!q||!Object.prototype.hasOwnProperty.call(options,k))return undefined;
+ if(k==="dimensions"){let dim=String(v).replace(/\s/g,"").replace(/×/g,"x").toLowerCase();if(/^\d{2,5}x\d{2,5}$/.test(dim))return dim;}
+ return options[k]?.find(x=>normalize(x)===q||(optionLabels[x]&&normalize(optionLabels[x])===q));
+}
+export function profile(raw){let f={...defaults};for(let pair of String(raw??"").split(";")){let [k,...rest]=pair.split("="),v=rest.join("=").trim();k=normalize(k);k=aliases[k]??k;let choice=optionValue(k,v);if(choice)f[k]=choice;}return f;}
+export function slotProfile(ctx,slot){
+ let raw=ctx.settings.get(slot),motion=ctx.settings.get(slot+"Motion"),size=ctx.settings.get(slot+"Size");
+ if(["off","wylacz"].includes(normalize(raw))||["off","wylacz"].includes(normalize(motion)))return null;
+ let f=profile(raw),d=optionValue("dimensions",size),t=optionValue("type",motion);
+ if(d)f.dimensions=d;if(t)f.type=t;
+ if(slot==="logo"&&f.type==="Animated")return null;
+ return f;
+}
 // SteamGridDB uses numbered CDN hosts too (e.g. cdn2.steamgriddb.com).
 export function safeUrl(s){return /^https:\/\/cdn[0-9]*\.steamgriddb\.com\/[^\s]+$/i.test(String(s??""));}
 function tags(a){return Array.isArray(a.tags)?a.tags.map(t=>String(t).toLowerCase()):[];}

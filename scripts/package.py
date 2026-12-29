@@ -7,6 +7,9 @@ import hashlib
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist"
 OUT.mkdir(exist_ok=True)
+assert (ROOT / "metadata/gryonlinepl/source.js").read_bytes() == (ROOT / "extensions/gryonlinepl-description/source.js").read_bytes()
+assert (ROOT / "metadata/gryonlinepl/icon.png").read_bytes() == (ROOT / "extensions/gryonlinepl-description/icon.png").read_bytes()
+assert (ROOT / "metadata/steamgriddb-gallery/icon.png").read_bytes() == (ROOT / "extensions/steamgriddb-gallery/icon.png").read_bytes()
 components = [
     ("metadata/gryonlinepl", "source", ".zip"),
     ("extensions/gryonlinepl-description", "extension", ".heronite-ext"),
@@ -19,13 +22,23 @@ for directory, kind, extension in components:
     assert manifest["api"] == 1
     assert len(manifest["id"]) <= 40
     assert len(manifest.get("settings", [])) <= 16 or kind == "extension"
+    for setting in manifest.get("settings", []):
+        if setting["type"] == "select":
+            options = setting["options"]
+            assert len(options) <= 50
+            values = [o["value"] if isinstance(o, dict) else o for o in options]
+            assert len(set(values)) == len(values)
+            assert setting["default"] in values
     paths = sorted(p for p in folder.rglob("*") if p.is_file())
     if kind == "source":
-        assert {p.name for p in paths} == {"source.toml", "source.js"}
+        assert {p.name for p in paths} == {"source.toml", "source.js", "icon.png"}
         assert (folder / "source.js").stat().st_size <= 512 * 1024
         assert (folder / "source.toml").stat().st_size <= 64 * 1024
     else:
         assert (folder / manifest["main"]).is_file()
+    icon = folder / "icon.png"
+    assert icon.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert icon.stat().st_size <= 256 * 1024
     archive = OUT / (manifest["id"] + "-" + manifest["version"] + extension)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for path in paths:

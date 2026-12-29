@@ -1,11 +1,11 @@
 id = "steamgriddb-gallery"
-name = "SteamGridDB Gallery Auto"
-version = "0.2.0"
+name = "SteamGridDB Gallery – automatyczne grafiki"
+version = "0.3.0"
 api = 1
 author = "Viktor by chatgpt"
 kind = "pictures"
 homepage = "https://github.com/VViktorr/HeronitePlugins"
-description = "Automatic artwork selection using independent filters for each Heronite artwork slot."
+description = "Automatyczny dobór okładek, teł i logotypów z osobnymi ustawieniami rozdzielczości oraz animacji."
 
 [provides]
 fields = ["cover", "coverSquare", "coverWide", "hero", "logo"]
@@ -17,42 +17,113 @@ rate = "4/s"
 
 [[settings]]
 key = "apiKey"
-label = "SteamGridDB API key"
+label = "Klucz API SteamGridDB"
 type = "secret"
 required = true
 link = "https://www.steamgriddb.com/profile/preferences/api"
 
 [[settings]]
+key = "coverSize"
+label = "Okładka wysoka – rozdzielczość"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "342x482", label = "342x482" }, { value = "600x900", label = "600x900" }, { value = "660x930", label = "660x930" }, { value = "720x1080", label = "720x1080" }, { value = "1080x1620", label = "1080x1620" }]
+default = "Profile"
+
+[[settings]]
+key = "coverMotion"
+label = "Okładka wysoka – animacja"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "Static", label = "Statyczne" }, { value = "Animated", label = "Animowane" }, { value = "Prefer Animated", label = "Preferuj animowane" }, { value = "Off", label = "Wyłącz" }]
+default = "Profile"
+
+[[settings]]
 key = "cover"
-label = "Tall cover filters"
+label = "Okładka wysoka – filtry zaawansowane"
 type = "text"
-default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
+default = ""
+help = "Opcjonalne. Np. styl=Oficjalne;język=pl;format=PNG;sortowanie=Najwięcej polubień. Zapisane filtry angielskie nadal działają."
+
+[[settings]]
+key = "coverSquareSize"
+label = "Okładka kwadratowa – rozdzielczość"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "512x512", label = "512x512" }, { value = "1024x1024", label = "1024x1024" }]
+default = "Profile"
+
+[[settings]]
+key = "coverSquareMotion"
+label = "Okładka kwadratowa – animacja"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "Static", label = "Statyczne" }, { value = "Animated", label = "Animowane" }, { value = "Prefer Animated", label = "Preferuj animowane" }, { value = "Off", label = "Wyłącz" }]
+default = "Profile"
 
 [[settings]]
 key = "coverSquare"
-label = "Square cover filters"
+label = "Okładka kwadratowa – filtry zaawansowane"
 type = "text"
-default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
+default = ""
+help = "Opcjonalne. Np. styl=Oficjalne;język=pl;format=PNG;sortowanie=Najwięcej polubień. Zapisane filtry angielskie nadal działają."
+
+[[settings]]
+key = "coverWideSize"
+label = "Okładka szeroka – rozdzielczość"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "460x215", label = "460x215" }, { value = "920x430", label = "920x430" }, { value = "1280x720", label = "1280x720" }, { value = "1920x1080", label = "1920x1080" }]
+default = "Profile"
+
+[[settings]]
+key = "coverWideMotion"
+label = "Okładka szeroka – animacja"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "Static", label = "Statyczne" }, { value = "Animated", label = "Animowane" }, { value = "Prefer Animated", label = "Preferuj animowane" }, { value = "Off", label = "Wyłącz" }]
+default = "Profile"
 
 [[settings]]
 key = "coverWide"
-label = "Wide cover filters"
+label = "Okładka szeroka – filtry zaawansowane"
 type = "text"
-default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
+default = ""
+help = "Opcjonalne. Np. styl=Oficjalne;język=pl;format=PNG;sortowanie=Najwięcej polubień. Zapisane filtry angielskie nadal działają."
+
+[[settings]]
+key = "heroSize"
+label = "Tło / tapeta – rozdzielczość"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "1600x650", label = "1600x650" }, { value = "1920x620", label = "1920x620" }, { value = "3840x1240", label = "3840x1240" }, { value = "1280x720", label = "1280x720" }, { value = "1920x1080", label = "1920x1080" }, { value = "2560x1440", label = "2560x1440" }, { value = "3840x2160", label = "3840x2160" }]
+default = "Profile"
+
+[[settings]]
+key = "heroMotion"
+label = "Tło / tapeta – animacja"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "Static", label = "Statyczne" }, { value = "Animated", label = "Animowane" }, { value = "Prefer Animated", label = "Preferuj animowane" }, { value = "Off", label = "Wyłącz" }]
+default = "Profile"
 
 [[settings]]
 key = "hero"
-label = "Background filters"
+label = "Tło / tapeta – filtry zaawansowane"
 type = "text"
-default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
+default = ""
+help = "Opcjonalne. Np. styl=Oficjalne;język=pl;format=PNG;sortowanie=Najwięcej polubień. Zapisane filtry angielskie nadal działają."
+
+[[settings]]
+key = "logoSize"
+label = "Logo – rozdzielczość"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "512x512", label = "512x512" }, { value = "1024x1024", label = "1024x1024" }, { value = "1280x720", label = "1280x720" }, { value = "1920x1080", label = "1920x1080" }]
+default = "Profile"
+
+[[settings]]
+key = "logoMotion"
+label = "Logo – tryb"
+type = "select"
+options = [{ value = "Profile", label = "Z profilu (domyślnie dowolne)" }, { value = "Any", label = "Dowolne" }, { value = "Static", label = "Statyczne" }, { value = "Off", label = "Wyłącz" }]
+default = "Profile"
 
 [[settings]]
 key = "logo"
-label = "Logo filters"
+label = "Logo – filtry zaawansowane"
 type = "text"
-default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
+default = ""
+help = "Opcjonalne. Np. styl=Oficjalne;język=pl;format=PNG;sortowanie=Najwięcej polubień. Zapisane filtry angielskie nadal działają."
+

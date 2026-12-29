@@ -1,11 +1,36 @@
 export const BASE="https://www.steamgriddb.com/api/v2/";
-export const slots={cover:["grids","Plakat"],coverSquare:["grids","Kwadrat"],coverWide:["grids","Szeroki plakat"],hero:["heroes","Tło"],logo:["logos","Logo"]};
+export const slots={cover:["grids","Okładka wysoka"],coverSquare:["grids","Okładka kwadratowa"],coverWide:["grids","Okładka szeroka"],hero:["heroes","Tło"],logo:["logos","Logo"]};
 export const orders={"Highest Score (Beta)":"score_desc","Lowest Score (Beta)":"score_asc","Highest Score (Old)":"score_old_desc","Lowest Score (Old)":"score_old_asc","Newest First":"age_desc","Oldest First":"age_asc","Most Likes":"score_desc","Fewest Likes":"score_desc"};
-export const options={dimensions:["Any","342x482","600x900","660x930","720x1080","1080x1620","460x215","920x430","512x512","1024x1024","1600x650","1920x620","3840x1240","1920x1080","2560x1440","3840x2160"],style:["Any","Official","Custom","Alternate","Blurred","Material"],language:["Any","pl","en","de","fr","es","ja"],format:["Any","PNG","JPEG","WEBP","GIF","APNG","WEBM","MP4"],sort:Object.keys(orders),type:["Any","Static","Animated","Prefer Animated"],tags:["Any","Untagged","Humor"]};
+export const options={dimensions:["Any","342x482","600x900","660x930","720x1080","1080x1620","460x215","920x430","512x512","1024x1024","1600x650","1920x620","3840x1240","1280x720","1920x1080","2560x1440","3840x2160"],style:["Any","Official","Custom","Alternate","Blurred","Material"],language:["Any","pl","en","de","fr","es","ja"],format:["Any","PNG","JPEG","WEBP","GIF","APNG","WEBM","MP4"],sort:Object.keys(orders),type:["Any","Static","Animated","Prefer Animated"],tags:["Any","Untagged","Humor"]};
 export const defaults={dimensions:"Any",style:"Any",language:"Any",format:"Any",sort:"Highest Score (Beta)",type:"Any",tags:"Any"};
 export function normalize(s){return String(s??"").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/ł/g,"l").replace(/[^\p{L}\p{N}]+/gu," ").trim();}
 export function withoutEdition(s){return String(s).replace(/\s*(?:[:\-–]\s*)?(?:(?:ultimate|complete|deluxe|gold|legendary|definitive|special)\s+edition|the\s+final\s+cut)\s*$/i,"").trim();}
-export function profile(raw){let f={...defaults};for(let pair of String(raw??"").split(";")){let [k,...rest]=pair.split("="),v=rest.join("=").trim();k=k.trim();if(options[k]?.includes(v))f[k]=v;}return f;}
+// Polish labels are presentation only: internal values stay compatible with old profiles.
+export const filterLabels={dimensions:"Rozdzielczość",style:"Styl",language:"Język",format:"Format",sort:"Sortowanie",type:"Animacja",tags:"Tagi"};
+export const optionLabels={
+ Any:"Dowolne",Static:"Statyczne",Animated:"Animowane","Prefer Animated":"Preferuj animowane",
+ Official:"Oficjalne",Custom:"Własne",Alternate:"Alternatywne",Blurred:"Rozmyte",Material:"Material",
+ "Highest Score (Beta)":"Najwyższa ocena (beta)","Lowest Score (Beta)":"Najniższa ocena (beta)",
+ "Highest Score (Old)":"Najwyższa ocena (stara)","Lowest Score (Old)":"Najniższa ocena (stara)",
+ "Newest First":"Najnowsze","Oldest First":"Najstarsze","Most Likes":"Najwięcej polubień","Fewest Likes":"Najmniej polubień",
+ Untagged:"Bez tagów",Humor:"Humor",pl:"Polski",en:"Angielski",de:"Niemiecki",fr:"Francuski",es:"Hiszpański",ja:"Japoński"
+};
+export const slotDimensions={cover:["342x482","600x900","660x930","720x1080","1080x1620"],coverSquare:["512x512","1024x1024"],coverWide:["460x215","920x430","1280x720","1920x1080"],hero:["1600x650","1920x620","3840x1240","1280x720","1920x1080","2560x1440","3840x2160"],logo:["512x512","1024x1024","1280x720","1920x1080"]};
+const aliases={rozmiar:"dimensions",rozdzielczosc:"dimensions",wymiary:"dimensions",styl:"style",jezyk:"language",format:"format",sortowanie:"sort",animacja:"type",typ:"type",tagi:"tags"};
+function optionValue(k,v){
+ let q=normalize(v);if(!q||!Object.prototype.hasOwnProperty.call(options,k))return undefined;
+ if(k==="dimensions"){let dim=String(v).replace(/\s/g,"").replace(/×/g,"x").toLowerCase();if(/^\d{2,5}x\d{2,5}$/.test(dim))return dim;}
+ return options[k]?.find(x=>normalize(x)===q||(optionLabels[x]&&normalize(optionLabels[x])===q));
+}
+export function profile(raw){let f={...defaults};for(let pair of String(raw??"").split(";")){let [k,...rest]=pair.split("="),v=rest.join("=").trim();k=normalize(k);k=aliases[k]??k;let choice=optionValue(k,v);if(choice)f[k]=choice;}return f;}
+export function slotProfile(ctx,slot){
+ let raw=ctx.settings.get(slot),motion=ctx.settings.get(slot+"Motion"),size=ctx.settings.get(slot+"Size");
+ if(["off","wylacz"].includes(normalize(raw))||["off","wylacz"].includes(normalize(motion)))return null;
+ let f=profile(raw),d=optionValue("dimensions",size),t=optionValue("type",motion);
+ if(d)f.dimensions=d;if(t)f.type=t;
+ if(slot==="logo"&&f.type==="Animated")return null;
+ return f;
+}
 // SteamGridDB uses numbered CDN hosts too (e.g. cdn2.steamgriddb.com).
 export function safeUrl(s){return /^https:\/\/cdn[0-9]*\.steamgriddb\.com\/[^\s]+$/i.test(String(s??""));}
 function tags(a){return Array.isArray(a.tags)?a.tags.map(t=>String(t).toLowerCase()):[];}
@@ -60,17 +85,17 @@ export function automatic(list,slot,f,mode="metadata"){let exact=filterArtwork(l
 export function candidates(list,title){let k=normalize(title);return list.filter(x=>/^\d+$/.test(String(x.id))&&x.name).map(x=>({id:String(x.id),title:String(x.name),confidence:normalize(x.name)===k?1:.5,year:Number.isFinite(x.release_date)?new Date(x.release_date*1000).getUTCFullYear():undefined})).sort((a,b)=>b.confidence-a.confidence).slice(0,25);}
 export function imageKind(slot,url){return {kind:slot==="hero"?"background":slot==="logo"?"logo":"cover",...(slot==="coverSquare"?{shape:"square"}:slot==="coverWide"?{shape:"wide"}:{}),url};}
 export function publicQuery(slot,id,page,sort){return {styles:["all"],languages:["all"],dimensions:["all"],formats:["all"],order:orders[sort]??"score_desc",game_id:[Number(id)],static:true,animated:true,nsfw:false,epilepsy:false,humor:true,untagged:true,asset_type:{grids:"grid",heroes:"hero",logos:"logo"}[slots[slot][0]],page,limit:48,user_steam64:null,user_steam64_likes:null};}
-async function get(ctx,path){let api=ctx.settings.get("apiKey");if(!api)return null;let r=await ctx.http.get(BASE+path,{headers:{Authorization:"Bearer "+api}});if([429,503].includes(r.status))throw ctx.unreachable("SteamGridDB unavailable");return r.status===200?r.json()?.data:null;}
+async function get(ctx,path){let api=ctx.settings.get("apiKey");if(!api)return null;let r=await ctx.http.get(BASE+path,{headers:{Authorization:"Bearer "+api}});if([429,503].includes(r.status))throw ctx.unreachable("SteamGridDB chwilowo niedostępne");return r.status===200?r.json()?.data:null;}
 export async function find(game,ctx){if(!game.title)return [];let list=await get(ctx,"search/autocomplete/"+encodeURIComponent(game.title));let hits=candidates(Array.isArray(list)?list:[],game.title);if(!hits.some(x=>x.confidence===1)&&withoutEdition(game.title)!==game.title){let b=await get(ctx,"search/autocomplete/"+encodeURIComponent(withoutEdition(game.title)));let seen=new Set(hits.map(x=>x.id));hits.push(...candidates(Array.isArray(b)?b:[],game.title).filter(x=>!seen.has(x.id)));}return hits.slice(0,25);}
 export async function fetch(id,ctx){
  if(!/^\d+$/.test(id))return null;
  let data=await get(ctx,"games/id/"+id);if(!data?.name)return null;
  let images=[], cached={};
  for(let slot of Object.keys(slots)){
-  let raw=ctx.settings.get(slot);if(raw==="Off")continue;let f=profile(raw),kind=slots[slot][0];
+  let f=slotProfile(ctx,slot);if(!f)continue;let kind=slots[slot][0];
   if(!cached[kind]){let list=await get(ctx,kind+"/game/"+id+"?limit=50&types=static,animated&nsfw=false&humor=any&epilepsy=false");cached[kind]=Array.isArray(list)?list:[];}
   let chosen=automatic(cached[kind],slot,f);if(chosen)images.push(imageKind(slot,chosen.media.url));
  }
  return {title:data.name,images};
 }
-export async function test(ctx){return Array.isArray(await get(ctx,"search/autocomplete/Portal%202"))?true:"Check SteamGridDB API key.";}
+export async function test(ctx){return Array.isArray(await get(ctx,"search/autocomplete/Portal%202"))?true:"Sprawdź klucz API SteamGridDB.";}
