@@ -9,6 +9,7 @@ OUT = ROOT / "dist"
 OUT.mkdir(exist_ok=True)
 components = [
     ("metadata/gryonlinepl", "source", ".zip"),
+    ("extensions/gryonlinepl-description", "extension", ".heronite-ext"),
     ("metadata/steamgriddb-gallery", "source", ".zip"),
     ("extensions/steamgriddb-gallery", "extension", ".heronite-ext"),
 ]

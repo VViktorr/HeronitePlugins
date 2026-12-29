@@ -9,9 +9,32 @@ export function key(s) {
     .replace(/['’]/g,"").replace(/\b(iii|ii|iv|i)\b/g,x=>({iii:"3",ii:"2",iv:"4",i:"1"})[x]).replace(/[^\p{L}\p{N}]+/gu," ").trim();
 }
 function baseTitle(s) {return String(s).replace(/\s*(?:[:\-–]\s*)?(?:(?:ultimate|complete|deluxe|gold|legendary|definitive)\s+edition|the\s+final\s+cut)\s*$/i,"").trim();}
-function decode(s) {return String(s??"").replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(m,v)=>{if(v[0]==="#"){let n=v[1].toLowerCase()==="x"?parseInt(v.slice(2),16):Number(v.slice(1));return n>0&&n<=0x10ffff?String.fromCodePoint(n):"";}return ({amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" "})[v.toLowerCase()]??m;});}
-function plain(s) {return decode(String(s??"").replace(/<[^>]*>/g," ")).replace(/[\s\u200b-\u200f\u202a-\u202e]+/g," ").trim();}
-function card(s) {let u=String(s??"");if(u.startsWith("/gry/"))u=BASE+u;return CARD.test(u)?u.replace(/\/$/,""):null;}
+const entities={amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",ndash:"–",mdash:"—",hellip:"…",lsquo:"‘",rsquo:"’",ldquo:"“",rdquo:"”",bdquo:"„",laquo:"«",raquo:"»",trade:"™",copy:"©",reg:"®",shy:""};
+function decode(s){return String(s??"").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,(m,v)=>{if(v[0]==="#"){let n=v[1].toLowerCase()==="x"?parseInt(v.slice(2),16):Number(v.slice(1));return n>0&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):"";}return entities[v.toLowerCase()]??m;});}
+function withoutUnsafe(s){return String(s??"").replace(/<!--[\s\S]*?-->/g,"").replace(/<(script|style|iframe|object|svg|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,"");}
+function cleanText(s){return String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,"").replace(/\s+/g," ").replace(/\s+([,.;:!?%)\]])/g,"$1").replace(/([(\[])\s+/g,"$1").trim();}
+export function plain(s){return cleanText(decode(withoutUnsafe(s).replace(/<\/?(?:p|div|h[1-6]|li|br|ul|ol)\b[^>]*>/gi," ").replace(/<[^>]*>/g,"")));}
+function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+export function safeInline(html){
+ let stack=[],out="";
+ for(let token of withoutUnsafe(html).match(/<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+|</g)??[]){
+  let m=token.match(/^<\s*(\/?)\s*([a-z0-9]+)(?:\s|\/|>)/i);
+  if(!m){out+=escapeHtml(decode(token).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,"").replace(/\s+/g," "));continue;}
+  let name=m[2].toLowerCase(),tag=({b:"strong",strong:"strong",i:"em",em:"em",u:"u",ins:"u",s:"s",del:"s",strike:"s",a:"a"})[name];
+  if(name==="a"&&!m[1]){
+   let href=token.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i),url=decode(href?.[1]??href?.[2]??"");
+   if(url.startsWith("/"))url=BASE+url;
+   if(!/^https:\/\/(?:www\.)?gry-online\.pl\/slownik-gracza-pojecie\.asp\?id=\d+$/i.test(url))continue;
+   stack.push("a");out+='<a href="'+escapeHtml(url)+'">';continue;
+  }
+  if(m[2].toLowerCase()==="br"&&!m[1]){out+="<br>";continue;}
+  if(!tag)continue; // No source attributes except the allowlisted glossary URL.
+  if(!m[1]){stack.push(tag);out+="<"+tag+">";}else if(stack.includes(tag)){while(stack.length){let end=stack.pop();out+="</"+end+">";if(end===tag)break;}}
+ }
+ while(stack.length)out+="</"+stack.pop()+">";
+ return out.replace(/\s+(?=(?:<\/(?:strong|em|u|s|a)>)*[,.;:!?%)\]])/g,"").replace(/([(\[])\s+/g,"$1").trim();
+}
+export function card(s) {let u=String(s??"");if(u.startsWith("/gry/"))u=BASE+u;return CARD.test(u)?u.replace(/\/$/,""):null;}
 function setting(ctx,k,d){return ctx.settings.get(k)??d;}
 async function get(ctx,url,opts={}) {let r=await ctx.http.get(url,opts);if([429,503].includes(r.status))throw ctx.unreachable("Serwis chwilowo niedostępny");return r.status===200?r:null;}
 export function searchRows(xml){let result=[];for(let m of String(xml).matchAll(/<row\b([^>]*)>/gi)){let a={};for(let x of m[1].matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g))a[x[1].toLowerCase()]=decode(x[2]??x[3]);let id=card(a.url);if(id&&a.name)result.push({id,title:a.name});}return result;}
@@ -22,10 +45,56 @@ export async function find(game,ctx){let title=String(game.title??"").trim();if(
 }
 function videoGame(html){for(let m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{let root=JSON.parse(m[1]);let queue=[root];while(queue.length){let x=queue.shift();if(!x||typeof x!=="object")continue;if(Array.isArray(x)){queue.push(...x);continue;}if([x["@type"]].flat().includes("VideoGame"))return x;for(let k of ["about","@graph","mainEntity"])if(x[k])queue.push(x[k]);}}catch{}}return {};}
 function names(v){return [...new Set([v].flat().map(x=>plain(typeof x==="object"?x?.name:x)).filter(Boolean))].slice(0,12).map(x=>x.slice(0,100));}
-function paragraphs(html,max){return [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(x=>plain(x[1])).filter(x=>x.length>25&&!/^(Autor opisu gry:|Ostatnia aktualizacja opisu:)/i.test(x)).slice(0,max).join("\n\n");}
-function slot(s){s=key(s);let patterns=[/^fabula|^o czym opowiada|^historia/,/^gameplay|^rozgrywka|^mechanika|^jak sie gra/,/^tryb|^mode/,/^otwarty swiat|^mapa swiata/,/^elementy rpg|^rozwoj postaci/,/^walka|^system walki/,/grywalne postacie|^postacie grywalne/,/^silnik/];let i=patterns.findIndex(p=>p.test(s));return i<0?-1:i+1;}
-function description(html,g,ctx){let start=html.search(/id=["']description["']/i);let block=start<0?"":html.slice(start).split(/id=["']konto-inline["']/i)[0];let out={};let h=[...block.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)];if(!h.length)out.story=paragraphs(block,12);else{out.introduction=paragraphs(block.slice(0,h[0].index),2);let slots=h.map(x=>slot(x[1]));for(let i=0;i<Math.min(2,h.length);i++)if(slots[i]<0&&!slots.includes(i+1))slots[i]=i+1;for(let i=0;i<h.length;i++){let k=sections[slots[i]];if(k&&!out[k]){let p=paragraphs(block.slice(h[i].index+h[i][0].length,h[i+1]?.index??block.length),12);if(p)out[k]=plain(h[i][1])+"\n"+p;}}}
- let a=[...block.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(x=>plain(x[1])).find(x=>/^Autor opisu gry:/i.test(x));let parts=[["summary",plain(g.description)],...sections.map(k=>[k,out[k]] )].filter(([k,v])=>v&&setting(ctx,k,defaults[k]??false)).map(x=>x[1]);let attribution=setting(ctx,"author",true)&&a?a.slice(0,200):"";let suffix=attribution?"\n\n"+attribution:"";return parts.length?parts.join("\n\n").slice(0,2000-suffix.length)+suffix:undefined;}
+function slot(s){s=key(plain(s));let patterns=[/^fabula|^o czym opowiada|^historia/,/^gameplay|^rozgrywka|^mechanika|^jak sie gra/,/^tryb|^mode/,/^otwarty swiat|^mapa swiata/,/^elementy rpg|^rozwoj postaci/,/^walka|^system walki/,/grywalne postacie|^postacie grywalne/,/^silnik/];let i=patterns.findIndex(p=>p.test(s));return i<0?-1:i+1;}
+// Extract the actual article container, not the recommendations below it.
+function article(html){
+ const match=/<(div|section|article)\b[^>]*\bid\s*=\s*(?:"description"|'description'|description(?=[\s>]))[^>]*>/i.exec(html);
+ if(!match){let i=html.search(/\bid\s*=\s*["']description["']/i);return i<0?"":withoutUnsafe(html.slice(i).split(/\bid\s*=\s*["']konto-inline["']/i)[0]);}
+ let rest=html.slice(match.index+match[0].length).split(/\bid\s*=\s*["']konto-inline["']/i)[0],depth=1;
+ let tag=new RegExp("<(/?)"+match[1]+"\\b[^>]*>","gi");
+ for(let m of withoutUnsafe(rest).matchAll(tag)){if(m[1]){if(--depth===0)return withoutUnsafe(rest).slice(0,m.index);}else if(!m[0].endsWith("/>"))depth++;}
+ return withoutUnsafe(rest);
+}
+function contentBlocks(markup){
+ let blocks=[];
+ for(let m of markup.matchAll(/<(p|li|h[3-6])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)){
+  let text=plain(m[2]);if(!text||/^(Autor opisu gry:|Ostatnia aktualizacja opisu:)/i.test(text))continue;
+  let tag=m[1].toLowerCase(),body=safeInline(m[2]);if(body)blocks.push({text,html:tag==="li"?"<ul><li>"+body+"</li></ul>":"<"+tag+">"+body+"</"+tag+">"});
+ }
+ return blocks;
+}
+export function descriptionParts(html){
+ let g=videoGame(html),block=article(html),parts=[],summary=plain(g.description??"");
+ if(summary)parts.push({section:"summary",blocks:[{text:summary,html:"<p>"+escapeHtml(summary)+"</p>"}]});
+ let headings=[...block.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)];
+ if(!headings.length){let blocks=contentBlocks(block);if(blocks.length)parts.push({section:"story",blocks});}
+ else {
+  let intro=contentBlocks(block.slice(0,headings[0].index));if(intro.length)parts.push({section:"introduction",blocks:intro});
+  let slots=headings.map(h=>slot(h[1]));for(let i=0;i<Math.min(2,headings.length);i++)if(slots[i]<0&&!slots.includes(i+1))slots[i]=i+1;
+  for(let i=0;i<headings.length;i++){let h=headings[i],blocks=contentBlocks(block.slice(h.index+h[0].length,headings[i+1]?.index??block.length)),heading=plain(h[1]);if(blocks.length)parts.push({section:sections[slots[i]]??"other",blocks:[{text:heading,html:"<h2>"+safeInline(h[1])+"</h2>",heading:true},...blocks]});}
+ }
+ let author=[...block.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(x=>plain(x[1])).find(x=>/^Autor opisu gry:\s*\S/i.test(x));
+ if(author)parts.push({section:"author",blocks:[{text:author,html:"<p>"+escapeHtml(author)+"</p>"}]});
+ return parts;
+}
+function clipDescription(text,max){
+ if([...text].length<=max)return text;
+ let prefix=[...text].slice(0,Math.max(0,max-1)).join("").trimEnd();
+ let sentences=[...prefix.matchAll(/[.!?…](?=\s|$)/g)],end=sentences.at(-1)?.index;
+ if(end!=null&&end+1>=prefix.length*.72){let sentence=prefix.slice(0,end+1);return [...sentence].length+2<=max?sentence+" …":sentence;}
+ let last=prefix.search(/\s+\S*$/);if(last>0)prefix=prefix.slice(0,last);
+ return prefix.replace(/[,;:]$/,"")+"…";
+}
+export function formatDescription(parts,enabled,rich=false){
+ let selected=parts.filter(p=>enabled(p.section));
+ if(rich)return selected.flatMap(p=>p.blocks.map(b=>b.html)).join("");
+ let body=selected.filter(p=>p.section!=="author").flatMap(p=>p.blocks.map(b=>b.heading&&!/[:?.!]$/.test(b.text)?b.text+":":b.text)).join("\n\n");
+ let author=selected.find(p=>p.section==="author")?.blocks[0]?.text??"";
+ author=[...author].slice(0,200).join("");let suffix=body&&author?"\n\n"+author:author;
+ return body?clipDescription(body,2000-[...suffix].length)+suffix:author||undefined;
+}
+function description(html,g,ctx){return formatDescription(descriptionParts(html),k=>setting(ctx,k,defaults[k]??false));}
+export function fullDescription(html){return formatDescription(descriptionParts(html),()=>true,true);}
 const months=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
 export function parseDate(s,ctx){s=plain(s);let m=s.match(/^(\d{1,2})\s+(\p{L}+)\s+(\d{4})/u);if(m){let month=months.indexOf(m[2].toLowerCase())+1,day=Number(m[1]);if(month&&day>=1&&day<=new Date(Date.UTC(+m[3],month,0)).getUTCDate())return m[3]+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");return undefined;}return s?ctx.date.parse(s)??undefined:undefined;}
 function score(html,g){let x=html.match(/<div class="cf oce-short-box">(?:(?!<div class="cf oce-short-box">)[\s\S])*?<p[^>]*>\s*GRYOnline\s*<\/p>(?:(?!<div class="cf oce-short-box">)[\s\S])*/i);let v=x?.[0].match(/class="oce-rate">\s*([\d.,]+)/i)?.[1]??g.aggregateRating?.ratingValue;let n=Number(String(v??"").replace(",","."));return v!=null&&Number.isFinite(n)?Math.round(Math.max(0,Math.min(100,n*10))):undefined;}

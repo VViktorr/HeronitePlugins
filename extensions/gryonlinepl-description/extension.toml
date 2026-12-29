@@ -1,0 +1,21 @@
+id = "gryonlinepl-description"
+api = 1
+name = "GryOnlinePL – pełny opis"
+version = "0.3.0"
+author = "Viktor by chatgpt"
+main = "main.js"
+homepage = "https://github.com/VViktorr/HeronitePlugins"
+description = "Importuje pełny, sformatowany opis gry z GRYOnline.pl po potwierdzeniu przez użytkownika."
+
+[permissions.network]
+hosts = ["www.gry-online.pl", "gry-online.pl"]
+rate = "3/s"
+
+[permissions.library]
+read = ["games"]
+write = ["metadata"]
+
+[[contributes.commands]]
+id = "full-description"
+label = "GryOnlinePL – pobierz pełny opis"
+icon = "edit"
