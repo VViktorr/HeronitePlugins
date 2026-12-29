@@ -1,6 +1,6 @@
 id = "gryonlinepl"
 name = "GryOnlinePL"
-version = "0.1.0"
+version = "0.2.0"
 api = 1
 author = "Viktor by chatgpt"
 kind = "details"
@@ -12,7 +12,7 @@ fields = ["description", "releaseDate", "developers", "publishers", "genres", "p
 
 [network]
 hosts = ["www.gry-online.pl", "gry-online.pl", "www.steamgriddb.com"]
-images = ["cdn.steamgriddb.com"]
+images = ["*.steamgriddb.com"]
 rate = "3/s"
 
 [[settings]]
@@ -92,14 +92,14 @@ link = "https://www.steamgriddb.com/profile/preferences/api"
 key = "coverSize"
 label = "Plakat"
 type = "select"
-options = ["Off", "Any", "600x900", "342x482", "660x930"]
+options = ["Off", "Any", "600x900", "342x482", "660x930", "Static: Any", "Static: 600x900", "Static: 342x482", "Static: 660x930", "Animated: Any", "Animated: 600x900", "Animated: 342x482", "Animated: 660x930", "Prefer Animated: Any", "Prefer Animated: 600x900", "Prefer Animated: 342x482", "Prefer Animated: 660x930"]
 default = "600x900"
 
 [[settings]]
 key = "heroSize"
 label = "Tło"
 type = "select"
-options = ["Off", "Any", "1600x650", "1920x620", "3840x1240"]
+options = ["Off", "Any", "1600x650", "1920x620", "3840x1240", "Static: Any", "Static: 1600x650", "Static: 1920x620", "Static: 3840x1240", "Animated: Any", "Animated: 1600x650", "Animated: 1920x620", "Animated: 3840x1240", "Prefer Animated: Any", "Prefer Animated: 1600x650", "Prefer Animated: 1920x620", "Prefer Animated: 3840x1240"]
 default = "Off"
 
 [[settings]]

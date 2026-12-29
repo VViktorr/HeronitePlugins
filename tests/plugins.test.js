@@ -21,3 +21,59 @@ test("SG automatic source chooses native slots and respects Off",async()=>{let r
 test("SG gallery manual flow selects artwork, then user saves and grants file",async()=>{let calls=[];let host={call:async(op,args)=>{calls.push([op,args]);if(op==="storage.get")return null;if(op==="settings.getSecret")return "test";if(op==="http.get"&&args.responseType==="bytes")return {status:200,encoding:"base64",body:"AAA="};if(op==="http.get")return {status:200,body:JSON.stringify({data:[{id:1,name:"Portal"}]})};if(op==="http.post")return {status:200,body:JSON.stringify({data:{assets:[image(1,600,900)]}})};if(op==="files.saveAs")return {name:"steamgriddb-1.png"};if(op==="files.pick")return {handle:"h"};if(op==="games.setArt")return {games:[{set:["cover"]}]};throw Error(op);}};
  let r=await gallery.onSurface({props:{key:"g",title:"Portal"}},host);assert.equal(r.state.id,"1");r=await gallery.onSurface({state:r.state,msg:{action:"asset-0"}},host);assert.equal(r.state.selected.id,1);r=await gallery.onSurface({state:r.state,msg:{action:"apply"}},host);assert.equal(r.state.error,"Artwork applied.");assert.deepEqual(calls.find(x=>x[0]==="games.setArt")[1].games,[{key:"g",cover:{handle:"h"}}]);});
 test("Shared SG source and gallery core remain identical",()=>{assert.deepEqual(auto.options,core.options);assert.deepEqual(auto.filterArtwork([image(1,600,900)],"cover",auto.defaults),core.filterArtwork([image(1,600,900)],"cover",core.defaults));});
+const motionCover=image(10,600,900,{url:"https://cdn2.steamgriddb.com/c.webp",thumb:"https://cdn2.steamgriddb.com/c.webm",mime:"image/webp",is_animated:true});
+const motionHero=image(11,1920,1080,{url:"https://cdn2.steamgriddb.com/h.webp",thumb:"https://cdn2.steamgriddb.com/h.webm",fake_png:"https://cdn2.steamgriddb.com/h.png",mime:"image/webp",is_animated:true});
+const gifHero=image(12,1920,1080,{url:"https://cdn.steamgriddb.com/h.gif",mime:"image/gif",animated:true});
+const apngHero=image(13,1920,1080,{url:"https://cdn.steamgriddb.com/h.apng",mime:"image/apng"});
+test("Animated cover retains WebP and CDN allowlist rejects lookalikes",()=>{
+ assert.ok(core.safeUrl(motionCover.url));assert.ok(!core.safeUrl("https://cdn2.steamgriddb.com.evil.test/c.webp"));
+ assert.deepEqual(core.artworkMedia(motionCover,"cover","metadata"),{url:motionCover.url,format:"webp",animated:true,preview:motionCover.url,route:"image"});
+});
+test("Animated background prefers WebM for native gallery but never returns video or unsupported WebP from metadata",()=>{
+ assert.equal(core.artworkMedia(motionHero,"hero").url,motionHero.thumb);
+ assert.equal(core.artworkMedia(motionHero,"hero").route,"native-video");
+ assert.equal(core.artworkMedia(motionHero,"hero").preview,motionHero.fake_png);
+ assert.equal(core.artworkMedia(motionHero,"hero","metadata"),null);
+ assert.equal(core.artworkMedia(gifHero,"hero","metadata").format,"gif");
+ assert.equal(core.artworkMedia(apngHero,"hero","metadata").format,"apng");
+ assert.equal(core.artworkMedia(motionHero,"logo"),null);
+});
+test("Animation filters and preferred motion preserve static fallback",()=>{
+ let x=image(100,600,900),list=[x,motionCover];
+ assert.equal(core.automatic(list,"cover",core.profile("type=Prefer Animated")).id,10);
+ assert.equal(core.automatic([x],"cover",core.profile("type=Prefer Animated")).id,100);
+ assert.equal(core.automatic(list,"cover",core.profile("type=Static")).id,100);
+ assert.equal(core.automatic([x],"cover",core.profile("type=Animated")),undefined);
+ assert.equal(core.isAnimated({...gifHero,is_animated:false}),false);
+});
+test("GryOnline motion and resolution settings choose compatible media",()=>{
+ assert.equal(gry.pickArtwork([image(99,600,900),motionCover],"Prefer Animated: 600x900",false,true).media.url,motionCover.url);
+ assert.equal(gry.pickArtwork([motionHero,gifHero],"Animated: Any",false,false).media.url,gifHero.url);
+ assert.equal(gry.pickArtwork([motionHero],"Animated: Any",false,false),undefined);
+});
+test("Automatic source requests animated results and returns only usable background image",async()=>{
+ const settings={apiKey:"test",cover:"Off",coverSquare:"Off",coverWide:"Off",logo:"Off",hero:"type=Animated"};
+ let h=ctx([response({data:{name:"Portal"}}),response({data:[motionHero,gifHero]})],settings),calls=[];
+ let get=h.http.get;h.http.get=async(...args)=>{calls.push(args[0]);return get(...args);};
+ assert.deepEqual((await auto.fetch("123",h)).images,[{kind:"background",url:gifHero.url}]);assert.match(calls[1],/types=static,animated/);
+});
+test("Native video handoff saves WebM and opens Covers instead of calling games.setArt",async()=>{
+ let calls=[],host={call:async(op,args)=>{calls.push([op,args]);if(op==="settings.getSecret")return "test";if(op==="http.get")return {status:200,encoding:"base64",body:"AAA="};if(op==="files.saveAs")return {name:"movie.webm"};if(op==="app.openCovers")return {};throw Error(op);}};
+ let state={key:"g",title:"Portal",query:"Portal",slot:"hero",page:0,id:"1",filters:{hero:{...core.defaults}},assets:[motionHero],hits:[]};
+ let r=await gallery.onSurface({state,msg:{action:"asset-0"}},host);
+ assert.equal(r.state.selected.media.url,motionHero.thumb);
+ assert.ok(!JSON.stringify(r.surface).includes(motionHero.thumb));
+ assert.match(JSON.stringify(r.surface),/Save video and open Covers/);
+ r=await gallery.onSurface({state:r.state,msg:{action:"apply"}},host);
+ assert.equal(calls.find(x=>x[0]==="files.saveAs")[1].suggestedName,"steamgriddb-11.webm");
+ assert.deepEqual(calls.find(x=>x[0]==="app.openCovers")[1],{key:"g"});
+ assert.ok(!calls.some(x=>x[0]==="games.setArt"));
+ assert.match(r.state.error,/Select the saved video/);
+});
+test("Oversized animated downloads can be copied and handed to native Covers",async()=>{
+ let calls=[],host={call:async(op,args)=>{calls.push([op,args]);if(op==="settings.getSecret")return "test";if(op==="http.get")throw Error("Too large");if(op==="ui.copy"||op==="app.openCovers")return {};throw Error(op);}};
+ let state={key:"g",title:"Portal",query:"Portal",slot:"hero",page:0,id:"1",filters:{hero:{...core.defaults}},assets:[motionHero],hits:[],selected:motionHero};
+ let r=await gallery.onSurface({state,msg:{action:"apply"}},host);assert.match(r.state.error,/exceeds API limit/);
+ await gallery.onSurface({state:r.state,msg:{action:"copy"}},host);assert.deepEqual(calls.find(x=>x[0]==="ui.copy")[1],{text:motionHero.thumb});
+ await gallery.onSurface({state:r.state,msg:{action:"open-covers"}},host);assert.ok(calls.some(x=>x[0]==="app.openCovers"));
+});

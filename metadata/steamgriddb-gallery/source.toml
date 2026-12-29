@@ -1,6 +1,6 @@
 id = "steamgriddb-gallery"
 name = "SteamGridDB Gallery Auto"
-version = "0.1.0"
+version = "0.2.0"
 api = 1
 author = "Viktor by chatgpt"
 kind = "pictures"
@@ -12,7 +12,7 @@ fields = ["cover", "coverSquare", "coverWide", "hero", "logo"]
 
 [network]
 hosts = ["www.steamgriddb.com"]
-images = ["cdn.steamgriddb.com"]
+images = ["*.steamgriddb.com"]
 rate = "4/s"
 
 [[settings]]
@@ -27,32 +27,32 @@ key = "cover"
 label = "Tall cover filters"
 type = "text"
 default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type, tags. Example: dimensions=600x900;style=Official"
+help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
 
 [[settings]]
 key = "coverSquare"
 label = "Square cover filters"
 type = "text"
 default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type, tags. Example: dimensions=600x900;style=Official"
+help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
 
 [[settings]]
 key = "coverWide"
 label = "Wide cover filters"
 type = "text"
 default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type, tags. Example: dimensions=600x900;style=Official"
+help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
 
 [[settings]]
 key = "hero"
 label = "Background filters"
 type = "text"
 default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type, tags. Example: dimensions=600x900;style=Official"
+help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
 
 [[settings]]
 key = "logo"
 label = "Logo filters"
 type = "text"
 default = "dimensions=Any"
-help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type, tags. Example: dimensions=600x900;style=Official"
+help = "Off or semicolon-separated options: dimensions, style, language, format, sort, type (Static, Animated, Prefer Animated), tags. Example: dimensions=600x900;style=Official"
