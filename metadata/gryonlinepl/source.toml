@@ -1,0 +1,115 @@
+id = "gryonlinepl"
+name = "GryOnlinePL"
+version = "0.1.0"
+api = 1
+author = "Viktor by chatgpt"
+kind = "details"
+homepage = "https://github.com/VViktorr/HeronitePlugins"
+description = "Polskie metadane z encyklopedii GRYOnline.pl oraz opcjonalne grafiki ze SteamGridDB."
+
+[provides]
+fields = ["description", "releaseDate", "developers", "publishers", "genres", "platforms", "series", "criticScore", "cover", "hero"]
+
+[network]
+hosts = ["www.gry-online.pl", "gry-online.pl", "www.steamgriddb.com"]
+images = ["cdn.steamgriddb.com"]
+rate = "3/s"
+
+[[settings]]
+key = "summary"
+label = "Krótki opis"
+type = "switch"
+default = true
+
+[[settings]]
+key = "introduction"
+label = "Wstęp"
+type = "switch"
+default = false
+
+[[settings]]
+key = "story"
+label = "Fabuła"
+type = "switch"
+default = true
+
+[[settings]]
+key = "gameplay"
+label = "Rozgrywka"
+type = "switch"
+default = false
+
+[[settings]]
+key = "gameModes"
+label = "Tryby gry"
+type = "switch"
+default = false
+
+[[settings]]
+key = "openWorld"
+label = "Otwarty świat"
+type = "switch"
+default = false
+
+[[settings]]
+key = "rpg"
+label = "Elementy RPG"
+type = "switch"
+default = false
+
+[[settings]]
+key = "combat"
+label = "Walka"
+type = "switch"
+default = false
+
+[[settings]]
+key = "characters"
+label = "Grywalne postacie"
+type = "switch"
+default = false
+
+[[settings]]
+key = "engine"
+label = "Silnik"
+type = "switch"
+default = false
+
+[[settings]]
+key = "author"
+label = "Autor opisu"
+type = "switch"
+default = true
+
+[[settings]]
+key = "apiKey"
+label = "SteamGridDB API key"
+type = "secret"
+required = false
+link = "https://www.steamgriddb.com/profile/preferences/api"
+
+[[settings]]
+key = "coverSize"
+label = "Plakat"
+type = "select"
+options = ["Off", "Any", "600x900", "342x482", "660x930"]
+default = "600x900"
+
+[[settings]]
+key = "heroSize"
+label = "Tło"
+type = "select"
+options = ["Off", "Any", "1600x650", "1920x620", "3840x1240"]
+default = "Off"
+
+[[settings]]
+key = "coverLarger"
+label = "Plakat: większy rozmiar"
+type = "switch"
+default = false
+
+[[settings]]
+key = "heroLarger"
+label = "Tło: większy rozmiar"
+type = "switch"
+default = false

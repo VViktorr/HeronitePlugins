@@ -1,0 +1,30 @@
+id = "steamgriddb-gallery-ui"
+api = 1
+name = "SteamGridDB Gallery"
+version = "0.1.0"
+author = "Viktor by chatgpt"
+main = "main.js"
+homepage = "https://github.com/VViktorr/HeronitePlugins"
+description = "Browse, filter and select SteamGridDB artwork for a game."
+
+[permissions.network]
+hosts = ["www.steamgriddb.com", "cdn.steamgriddb.com"]
+rate = "4/s"
+
+[permissions.library]
+read = ["games"]
+write = ["art"]
+
+[permissions.files]
+export = true
+pick = [{ id = "artwork", kind = "file", access = "read", purpose = "Select the downloaded image to apply to the game" }]
+
+[[settings]]
+key = "apiKey"
+label = "SteamGridDB API key"
+type = "secret"
+
+[[contributes.commands]]
+id = "gallery"
+label = "SteamGridDB Gallery"
+icon = "image"
